@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: meal-plans
+    description: Meal planning operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,113 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /meal-plans:
+    get:
+      operationId: listMealPlans
+      tags: [meal-plans]
+      summary: List all saved meal plans
+      responses:
+        "200":
+          description: List of meal plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MealPlan"
+    post:
+      operationId: createMealPlan
+      tags: [meal-plans]
+      summary: Save a generated meal plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MealPlanInput"
+      responses:
+        "201":
+          description: Created meal plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MealPlan"
+
+  /meal-plans/{id}:
+    get:
+      operationId: getMealPlan
+      tags: [meal-plans]
+      summary: Get a specific meal plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Meal plan detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MealPlan"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteMealPlan
+      tags: [meal-plans]
+      summary: Delete a meal plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /meal-plans/generate:
+    post:
+      operationId: generateMealPlan
+      tags: [meal-plans]
+      summary: Generate a meal plan via AI (SSE stream)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MealPlanRequest"
+      responses:
+        "200":
+          description: SSE stream of generated meal plan chunks
+          content:
+            text/event-stream: {}
+
+  /meal-plans/stats:
+    get:
+      operationId: getMealPlanStats
+      tags: [meal-plans]
+      summary: Get stats about saved meal plans
+      responses:
+        "200":
+          description: Meal plan statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MealPlanStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +143,103 @@ components:
       required:
         - status
 
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    MealPlanRequest:
+      type: object
+      properties:
+        dayDescription:
+          type: string
+          description: Description of the user's day (schedule, activities, energy level)
+        budget:
+          type: number
+          description: Daily food budget in USD
+        dietaryPreferences:
+          type: string
+          description: Dietary restrictions or preferences (e.g. vegetarian, gluten-free)
+        servings:
+          type: integer
+          description: Number of people to cook for
+          default: 1
+        cuisinePreferences:
+          type: string
+          description: Preferred cuisine styles
+      required:
+        - dayDescription
+        - budget
+
+    MealPlanInput:
+      type: object
+      properties:
+        title:
+          type: string
+        dayDescription:
+          type: string
+        budget:
+          type: number
+        dietaryPreferences:
+          type: ["string", "null"]
+        servings:
+          type: integer
+        cuisinePreferences:
+          type: ["string", "null"]
+        generatedContent:
+          type: string
+          description: JSON string of the full generated meal plan
+      required:
+        - title
+        - dayDescription
+        - budget
+        - servings
+        - generatedContent
+
+    MealPlan:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        dayDescription:
+          type: string
+        budget:
+          type: number
+        dietaryPreferences:
+          type: ["string", "null"]
+        servings:
+          type: integer
+        cuisinePreferences:
+          type: ["string", "null"]
+        generatedContent:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - dayDescription
+        - budget
+        - servings
+        - generatedContent
+        - createdAt
+
+    MealPlanStats:
+      type: object
+      properties:
+        totalPlans:
+          type: integer
+        averageBudget:
+          type: number
+        totalServings:
+          type: integer
+      required:
+        - totalPlans
+        - averageBudget
+        - totalServings
