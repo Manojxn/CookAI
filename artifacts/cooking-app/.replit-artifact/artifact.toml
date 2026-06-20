@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "AI Cooking Planner"
+version = "1.0.0"
+id = "artifacts/cooking-app"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21055
+
+[services.development]
+run = "pnpm --filter @workspace/cooking-app run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/cooking-app", "run", "build" ]
+publicDir = "artifacts/cooking-app/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21055"
+BASE_PATH = "/"
